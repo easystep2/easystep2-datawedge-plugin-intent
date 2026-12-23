@@ -43,6 +43,7 @@ jobs:
     permissions:
       contents: write # Needed for creating tags and commits
       packages: write
+      id-token: write # Needed for npm trusted publishing (OIDC)
     
     steps:
       - uses: actions/checkout@v4
