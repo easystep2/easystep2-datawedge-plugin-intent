@@ -104,7 +104,14 @@ Notes:
   activity is destroyed.
 - Arrays in `extras` are sent as `String[]` (strings) or `Bundle[]` (objects), which is
   what the DataWedge API expects for e.g. `APP_LIST` and `ACTIVITY_LIST`. `PLUGIN_CONFIG`
-  is sent as a list of bundles.
+  is sent as a list of bundles. Empty arrays and arrays of other types are not sent;
+  a warning is logged.
+- Numbers in received intents arrive as numbers, including bytes (e.g. the raw
+  `decode_data`), which earlier versions delivered as strings.
+- `sendResult` uses `resultCode` when given (default `RESULT_OK`).
+- The plugin declares the `<queries>` entry for `com.symbol.datawedge`, so
+  `packageExists({ packageName: 'com.symbol.datawedge' })` works on Android 11+ without
+  changes to the app manifest.
 
 #### Events
 

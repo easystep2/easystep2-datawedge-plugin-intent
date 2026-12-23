@@ -92,7 +92,6 @@ public class IntentShimPlugin extends Plugin {
     public void startActivityForResult(PluginCall call) {
         try {
             Intent intent = populateIntent(call.getData());
-            int requestCode = call.getInt("requestCode", 1);
             startActivityForResult(call, intent, "activityResult");
         } catch (JSONException e) {
             call.reject("Error creating intent: " + e.getMessage());
@@ -240,7 +239,7 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
                  Log.e(LOG_TAG, "Error converting extras to bundle: " + e.getMessage());
             }
         }
-        getActivity().setResult(Activity.RESULT_OK, result);
+        getActivity().setResult(call.getInt("resultCode", Activity.RESULT_OK), result);
         getActivity().finish();
         call.resolve();
     }
@@ -359,11 +358,14 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
                 result.put(toJsonValue(item));
             }
             return result;
+        } else if (value instanceof Float || value instanceof Double) {
+            // Via the decimal text, so 1.1f does not become 1.100000023841858.
+            double number = Double.parseDouble(value.toString());
+            // JSON has no NaN or Infinity.
+            return Double.isNaN(number) || Double.isInfinite(number) ? value.toString() : (Object) number;
         } else if (value instanceof String ||
                    value instanceof Boolean ||
-                   value instanceof Integer ||
-                   value instanceof Long ||
-                   value instanceof Double) {
+                   value instanceof Number) {
             return value;
         } else {
             return String.valueOf(value);
@@ -398,6 +400,7 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
             } else if (value instanceof JSONArray) {
                 JSONArray array = (JSONArray) value;
                 if (array.length() == 0) {
+                    Log.w(LOG_TAG, "Extra '" + key + "' is an empty array and is not sent.");
                     continue;
                 }
                 // The element type is taken from the first item.
@@ -419,6 +422,8 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
                     } else {
                         bundle.putParcelableArray(key, bundles.toArray(new Bundle[0]));
                     }
+                } else {
+                    Log.w(LOG_TAG, "Extra '" + key + "' is not sent: only arrays of strings or objects are supported.");
                 }
             }
         }
