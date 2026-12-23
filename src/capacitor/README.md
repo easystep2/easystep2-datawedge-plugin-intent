@@ -18,6 +18,9 @@ npx cap sync
 
 - Android
 
+Capacitor 5 to 9 are supported; CI compiles the plugin against each of them. Capacitor 4
+does not work: it compiles with Android SDK 32, and the plugin needs SDK 33.
+
 ## How it works
 
 A typical DataWedge setup registers the listener first, then issues profile commands.

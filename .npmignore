@@ -10,7 +10,7 @@ coverage/
 
 # Build process files
 tsconfig.json
-rollup.config.js
+rollup.config.mjs
 .eslintrc
 .prettierrc
 tslint.json

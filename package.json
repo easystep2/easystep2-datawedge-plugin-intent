@@ -4,7 +4,7 @@
   "description": "Capacitor and Cordova plugins for Android Intents",
   "scripts": {
     "clean": "rimraf dist",
-    "build:ts": "tsc && rollup -c src/capacitor/rollup.config.js",
+    "build:ts": "tsc && rollup -c src/capacitor/rollup.config.mjs",
     "prepare:capacitor": "node scripts/prepare-capacitor.js",
     "prepare:cordova": "node scripts/prepare-cordova.js",
     "build:capacitor": "npm run clean && npm run build:ts && npm run prepare:capacitor",
@@ -48,11 +48,11 @@
   ],
   "devDependencies": {
     "@capacitor/core": "^9.2.1",
-    "@rollup/plugin-commonjs": "^22.0.2",
-    "@rollup/plugin-node-resolve": "^13.3.0",
-    "rimraf": "^3.0.2",
-    "rollup": "^2.77.2",
-    "typescript": "^5.8.3"
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "rimraf": "^6.1.6",
+    "rollup": "^5.2.1",
+    "typescript": "^7.1.2"
   },
   "peerDependencies": {
     "@capacitor/core": ">=4.0.0"

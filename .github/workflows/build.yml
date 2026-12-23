@@ -62,15 +62,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Each row uses the toolchain of that Capacitor version's app template.
+        # Capacitor 4 is left out: it compiles with SDK 32, which lacks RECEIVER_EXPORTED.
         include:
+          - capacitor: 5
+            agp: 8.0.0
+            gradle: 8.0.2
+            compile-sdk: 33
+            java: '17'
+          - capacitor: 6
+            agp: 8.2.1
+            gradle: 8.2.1
+            compile-sdk: 34
+            java: '17'
+          - capacitor: 7
+            agp: 8.7.2
+            gradle: 8.11.1
+            compile-sdk: 35
+            java: '21'
           - capacitor: 8
             agp: 8.13.0
             gradle: 8.14.3
             compile-sdk: 36
+            java: '21'
           - capacitor: 9
             agp: 9.4.1
             gradle: 9.8.2
             compile-sdk: 37
+            java: '21'
 
     steps:
       - uses: actions/checkout@v7
@@ -85,7 +104,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.java }}
 
       - name: Install dependencies
         run: |
