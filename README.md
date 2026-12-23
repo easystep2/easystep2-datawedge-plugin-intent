@@ -15,12 +15,14 @@ This is an updated and maintained version of the original [darryncampbell-cordov
   `strict` TypeScript, and Android 13+ `RECEIVER_EXPORTED` support
 
 ### Package version lines
-The Cordova and Capacitor packages are versioned independently:
+The Cordova and Capacitor packages share one version number (kept in sync by
+`npm run version:*`), but are published separately, so a version can exist for one
+package and not for the other:
 
 | Package | npm | Line |
 | --- | --- | --- |
 | Capacitor | `com-easystep2-datawedge-plugin-intent-capacitor` | **6.x** |
-| Cordova | `com-easystep2-datawedge-plugin-intent-cordova` | **4.x** |
+| Cordova | `com-easystep2-datawedge-plugin-intent-cordova` | **6.x** |
 
 Capacitor 6.0.0 contains **breaking** changes (`packageExists({ packageName })`,
 removal of `setDebugMode`) — see the [Capacitor README](src/capacitor/README.md#migration-from-5x).
