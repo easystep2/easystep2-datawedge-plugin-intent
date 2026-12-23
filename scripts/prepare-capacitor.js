@@ -50,7 +50,7 @@ const packageJson = {
         "barcode"
     ],
     peerDependencies: {
-        "@capacitor/core": ">=4.0.0"
+        "@capacitor/core": ">=5.0.0"
     },
     capacitor: {
         android: {

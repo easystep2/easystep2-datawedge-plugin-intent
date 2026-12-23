@@ -18,8 +18,9 @@ npx cap sync
 
 - Android
 
-Capacitor 5 to 9 are supported; CI compiles the plugin against each of them. Capacitor 4
-does not work: it compiles with Android SDK 32, and the plugin needs SDK 33.
+Capacitor 5 to 9 are supported (peer dependency `@capacitor/core >=5.0.0`); CI compiles the
+plugin against each of them. Capacitor 4 does not work: it compiles with Android SDK 32, and
+the plugin needs SDK 33.
 
 ## How it works
 
