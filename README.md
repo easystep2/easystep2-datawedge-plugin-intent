@@ -182,7 +182,7 @@ If you're using this plugin with Zebra DataWedge:
 
 ### Platform-Specific Issues
 - **Cordova**: If you experience issues with older Cordova versions, check compatibility in the plugin.xml
-- **Capacitor**: For Capacitor 3+, ensure you're using plugin version 2.x.x or higher
+- **Capacitor**: The Capacitor plugin (6.x) requires Capacitor 5 or newer
 
 ### Verbose logging
 This plugin logs to Android `logcat` under the `IntentShimPlugin` (Capacitor) and
