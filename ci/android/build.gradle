@@ -1,0 +1,27 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:${project.property('agpVersion')}"
+    }
+}
+
+// The values an app defines in variables.gradle.
+ext {
+    compileSdkVersion = project.property('ciCompileSdk') as int
+    minSdkVersion = 26
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// Keep build output out of node_modules and out of the packaged plugin sources.
+subprojects {
+    layout.buildDirectory = rootProject.layout.buildDirectory.dir(name)
+}

@@ -1,10 +1,6 @@
 name: Publish to NPM
 
 on:
-  workflow_run:
-    workflows: ["Build Plugin"]
-    types:
-      - completed
   release:
     types: [created]
   workflow_dispatch:
@@ -38,7 +34,6 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     
     permissions:
       contents: write # Needed for creating tags and commits
@@ -46,12 +41,12 @@ jobs:
       id-token: write # Needed for npm trusted publishing (OIDC)
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Important to fetch git history for version tagging
       
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24.x'
           registry-url: 'https://registry.npmjs.org'
@@ -69,8 +64,7 @@ jobs:
           find . -type f -name "*.tgz" | sort || echo "No tarballs found initially"
           ls -la dist/ || echo "No dist directory exists yet"
 
-      - name: Build artifacts if not triggered by workflow_run
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+      - name: Build artifacts
         run: |
           npm install
           
@@ -137,17 +131,11 @@ jobs:
             echo "Verifying Capacitor plugin structure:"
             ls -la dist/capacitor/ || echo "Error: capacitor directory structure is not as expected"
             
-            cd dist/capacitor
+            # Pack outside the package folder, so the tarball is not published inside the package
             echo "Creating Capacitor plugin tarball..."
-            npm pack
-            CAPACITOR_TARBALL=$(find . -name "*.tgz")
-            echo "Created Capacitor tarball: $CAPACITOR_TARBALL"
-            cd ../..
-            echo "✓ Capacitor plugin built successfully"
-            
-            # Copy capacitor artifact to known location for artifact upload
             mkdir -p dist/npm-packages/
-            cp dist/capacitor/*.tgz dist/npm-packages/ || echo "Warning: Could not copy Capacitor tarball"
+            (cd dist/capacitor && npm pack --pack-destination ../npm-packages)
+            echo "✓ Capacitor plugin built successfully"
           else
             echo "⏩ Skipping Capacitor plugin build (value: '$PUBLISH_CAPACITOR')"
           fi
@@ -161,34 +149,18 @@ jobs:
               echo "❌ Error: prepare-cordova.js script failed"
               exit 1
             fi
-            cd dist/cordova || { echo "❌ Error: cordova directory not found"; exit 1; }
-            npm pack
-            cd ../..
+            [ -d dist/cordova ] || { echo "❌ Error: cordova directory not found"; exit 1; }
+            mkdir -p dist/npm-packages/
+            (cd dist/cordova && npm pack --pack-destination ../npm-packages)
             echo "✓ Cordova plugin built successfully"
           else
             echo "⏩ Skipping Cordova plugin build (value: '$PUBLISH_CORDOVA')"
           fi
 
-          # Copy cordova artifact to known location for artifact upload
-          if [ "$PUBLISH_CORDOVA" = "true" ]; then
-            mkdir -p dist/npm-packages/
-            cp dist/cordova/*.tgz dist/npm-packages/ || echo "Warning: Could not copy Cordova tarball"
-          fi
-          
           # Ensure build artifacts are available for manual runs too
           echo "All build artifacts:"
           find dist -name "*.tgz" | sort || echo "No tarballs found after build"
 
-      # For workflow_run triggered builds, download the artifacts
-      - name: Download artifacts from build job
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
-        with:
-          name: npm-packages
-          path: dist/npm-packages
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
-      
       # Display downloaded files - now checking npm-packages directory specifically
       - name: Display downloaded files
         run: |
@@ -201,7 +173,7 @@ jobs:
       # Upload artifacts for current build as well
       - name: Upload artifacts
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-packages
           path: dist/npm-packages/*.tgz

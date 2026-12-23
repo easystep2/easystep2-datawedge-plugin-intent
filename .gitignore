@@ -92,3 +92,6 @@ dist/
 
 # Build output
 build/
+
+# Gradle
+.gradle/

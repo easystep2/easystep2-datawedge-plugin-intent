@@ -1,0 +1,8 @@
+// Minimal host project: compiles the plugin against @capacitor/android the way an app does.
+rootProject.name = 'plugin-compile-check'
+
+include ':capacitor-android'
+project(':capacitor-android').projectDir = new File(rootDir, '../../node_modules/@capacitor/android/capacitor')
+
+include ':plugin'
+project(':plugin').projectDir = new File(rootDir, '../../src/capacitor/android')
