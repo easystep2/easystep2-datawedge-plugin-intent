@@ -229,8 +229,6 @@ jobs:
             find dist -type d | sort
             exit 1
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       
       - name: Publish Cordova Plugin to NPM
         # Use string conversion for boolean inputs in GitHub Actions
@@ -243,8 +241,6 @@ jobs:
             echo "Error: Cordova plugin not built. Cannot publish."
             exit 1
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           
       # Provide feedback at the end
       - name: Publication Status
