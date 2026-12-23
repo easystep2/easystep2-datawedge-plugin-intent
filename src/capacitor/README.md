@@ -97,6 +97,15 @@ async function setupDataWedge() {
 - `packageExists(options: { packageName: string }): Promise<{ exists: boolean }>`
 - `removeAllListeners(): Promise<void>`
 
+Notes:
+
+- Registering the same filter twice is a no-op, so an intent is never delivered twice.
+  Receivers are removed by `unregisterBroadcastReceiver()` and automatically when the
+  activity is destroyed.
+- Arrays in `extras` are sent as `String[]` (strings) or `Bundle[]` (objects), which is
+  what the DataWedge API expects for e.g. `APP_LIST` and `ACTIVITY_LIST`. `PLUGIN_CONFIG`
+  is sent as a list of bundles.
+
 #### Events
 
 - `addListener('onIntent', (intent: IntentResult) => void): Promise<PluginListenerHandle>`

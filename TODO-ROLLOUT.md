@@ -43,8 +43,6 @@ These were identified during review but deferred:
 
 - **Java cleanups (bucket "1e"):**
   - `startActivityForResult` computes an unused `int requestCode` local (dead code).
-  - `unregisterBroadcastReceiver` clears the map but never releases the kept-alive
-    `PluginCall`s (`bridge.releaseCall`) — minor leak.
   - `RECEIVER_EXPORTED` is intentional (DataWedge is a separate app) — add a comment.
   - Optionally re-implement `setDebugMode` natively instead of removing it.
 - **Extra DataWedge APIs (section 3):** soft scan trigger, `GET_VERSION_INFO` on init,

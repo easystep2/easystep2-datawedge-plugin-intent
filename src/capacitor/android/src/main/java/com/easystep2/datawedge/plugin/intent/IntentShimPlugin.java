@@ -26,15 +26,17 @@ import org.json.JSONObject;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 @CapacitorPlugin(name = "IntentShim")
 public class IntentShimPlugin extends Plugin {
 
     private static final String LOG_TAG = "IntentShimPlugin";
-    private final Map<BroadcastReceiver, PluginCall> receiverCalls = new HashMap<>();
+    private final Map<String, BroadcastReceiver> receivers = new HashMap<>();
     private PluginCall onNewIntentCall = null;
     private Intent deferredIntent = null;
 
@@ -46,6 +48,12 @@ public class IntentShimPlugin extends Plugin {
         } else {
             this.deferredIntent = intent;
         }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        unregisterAllReceivers();
+        super.handleOnDestroy();
     }
 
     @PluginMethod(returnType = PluginMethod.RETURN_CALLBACK)
@@ -99,10 +107,8 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
     call.resolve(intentJson);
 }
 
-    @PluginMethod(returnType = PluginMethod.RETURN_CALLBACK)
+    @PluginMethod
     public void registerBroadcastReceiver(PluginCall call) {
-        call.setKeepAlive(true);
-
         JSObject filters = call.getData();
         JSONArray filterActions = new JSONArray();
         if (filters.has("filterActions")) {
@@ -118,6 +124,7 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
         }
 
         IntentFilter filter = new IntentFilter();
+        String filterKey;
         try {
             for (int i = 0; i < filterActions.length(); i++) {
                 filter.addAction(filterActions.getString(i));
@@ -148,39 +155,66 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
                     filter.addDataScheme(filterDataSchemes.getString(i));
                 }
             }
+            filterKey = filterKey(filterActions, filterCategories, filterDataSchemes);
         } catch (JSONException e) {
             call.reject("Error parsing filters: " + e.getMessage());
             return;
         }
 
-        BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                JSObject intentJson = getIntentJson(intent);
-                notifyListeners("onIntent", intentJson);
-            }
-        };
+        synchronized (receivers) {
+            // Registering the same filter again would deliver every intent twice.
+            if (!receivers.containsKey(filterKey)) {
+                BroadcastReceiver receiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        JSObject intentJson = getIntentJson(intent);
+                        notifyListeners("onIntent", intentJson);
+                    }
+                };
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            getContext().registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            getContext().registerReceiver(receiver, filter);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    getContext().registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+                } else {
+                    getContext().registerReceiver(receiver, filter);
+                }
+                receivers.put(filterKey, receiver);
+            }
         }
-        receiverCalls.put(receiver, call);
         call.resolve();
     }
 
     @PluginMethod
     public void unregisterBroadcastReceiver(PluginCall call) {
-        for (BroadcastReceiver receiver : receiverCalls.keySet()) {
-            try {
-                getContext().unregisterReceiver(receiver);
-            } catch (Exception e) {
-                Log.e(LOG_TAG, "Error unregistering broadcast receiver: " + e.getMessage());
-            }
-        }
-        receiverCalls.clear();
+        unregisterAllReceivers();
         call.resolve();
+    }
+
+    private void unregisterAllReceivers() {
+        synchronized (receivers) {
+            for (BroadcastReceiver receiver : receivers.values()) {
+                try {
+                    getContext().unregisterReceiver(receiver);
+                } catch (Exception e) {
+                    Log.e(LOG_TAG, "Error unregistering broadcast receiver: " + e.getMessage());
+                }
+            }
+            receivers.clear();
+        }
+    }
+
+    private static String filterKey(JSONArray... parts) throws JSONException {
+        StringBuilder key = new StringBuilder();
+        for (JSONArray part : parts) {
+            List<String> values = new ArrayList<>();
+            if (part != null) {
+                for (int i = 0; i < part.length(); i++) {
+                    values.add(part.getString(i));
+                }
+            }
+            Collections.sort(values);
+            key.append(values).append('|');
+        }
+        return key.toString();
     }
 
     @PluginMethod
@@ -362,32 +396,32 @@ private void activityResult(PluginCall call, int resultCode, Intent data) {
                 // Handle nested JSONObject (obj.get() returns JSONObject, not JSObject)
                 bundle.putBundle(key, toBundle(new JSObject(((JSONObject) value).toString())));
             } else if (value instanceof JSONArray) {
-                // This part is complex; simplified for common cases
-                // For DataWedge, string arrays or parcelable arrays are common
-                ArrayList list = toArrayList((JSONArray) value);
-                // Heuristic to determine array type
-                if (!list.isEmpty()) {
-                    if (list.get(0) instanceof String) {
-                        bundle.putStringArrayList(key, list);
-                    } else if (list.get(0) instanceof Bundle) {
-                        bundle.putParcelableArrayList(key, list);
+                JSONArray array = (JSONArray) value;
+                if (array.length() == 0) {
+                    continue;
+                }
+                // The element type is taken from the first item.
+                if (array.get(0) instanceof String) {
+                    String[] strings = new String[array.length()];
+                    for (int i = 0; i < strings.length; i++) {
+                        strings[i] = array.getString(i);
+                    }
+                    bundle.putStringArray(key, strings);
+                } else if (array.get(0) instanceof JSONObject) {
+                    ArrayList<Bundle> bundles = new ArrayList<>();
+                    for (int i = 0; i < array.length(); i++) {
+                        bundles.add(toBundle(new JSObject(array.getJSONObject(i).toString())));
+                    }
+                    // DataWedge reads PLUGIN_CONFIG as a list and every other
+                    // bundle array (e.g. APP_LIST) as Bundle[]; same as the Cordova plugin.
+                    if ("PLUGIN_CONFIG".equals(key)) {
+                        bundle.putParcelableArrayList(key, bundles);
+                    } else {
+                        bundle.putParcelableArray(key, bundles.toArray(new Bundle[0]));
                     }
                 }
             }
         }
         return bundle;
-    }
-
-    private ArrayList toArrayList(JSONArray array) throws JSONException {
-        ArrayList list = new ArrayList();
-        for (int i = 0; i < array.length(); i++) {
-            Object value = array.get(i);
-            if (value instanceof JSONObject) {
-                list.add(toBundle(new JSObject(value.toString())));
-            } else {
-                list.add(value);
-            }
-        }
-        return list;
     }
 }
