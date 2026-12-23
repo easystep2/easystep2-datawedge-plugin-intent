@@ -24,6 +24,16 @@ const packageJson = {
     main: "plugin.js", // Direct path, no dist/ prefix
     module: "esm/index.js", // Direct path, no dist/ prefix
     types: "esm/index.d.ts", // Direct path, no dist/ prefix
+    files: [
+        "android/src/main/",
+        "android/build.gradle",
+        "esm/",
+        "plugin.js",
+        "plugin.js.map",
+        "plugin.cjs.js",
+        "plugin.cjs.js.map",
+        "README.md"
+    ],
     author: "Easystep2",
     license: "MIT",
     repository: {
